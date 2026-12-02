@@ -3,10 +3,10 @@ namespace :billetto do
   task fetch_all_public_events: :environment do
     puts "Starting Import of all Billetto event ingestion"
 
-    result = Domains::Billetto::PublicEvents.new.all_event
+    result = Billetto::ImportPublicEvents.new.call
 
     puts "Import completed - created: #{result[:created]}, updated: #{result[:updated]}, errors: #{result[:errors]}"
-  rescue Domains::Billetto::Error => e
+  rescue Billetto::Error => e
     puts "Import failed: #{e.message}"
   end
 end

@@ -1,6 +1,5 @@
-
-module Domains::Billetto::Mappers
-  class Event
+module Billetto
+  class EventMapper
     def self.call(raw_data:)
       new(raw_data: raw_data).call
     end
