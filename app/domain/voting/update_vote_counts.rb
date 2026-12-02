@@ -5,21 +5,20 @@ module Voting
 
     subscribes_to EventUpvoted, EventDownvoted
 
-    PROCESSED_STREAM = "Processed$UpdateVoteCounts".freeze
-
     def call(event)
-      return if already_processed?(event)
+      event_id = event.data.with_indifferent_access.fetch(:event_id)
+      return if already_processed?(event, event_id)
 
       ActiveRecord::Base.transaction do
         update_counts(event)
-        event_store.link(event.event_id, stream_name: PROCESSED_STREAM)
+        event_store.link(event.event_id, stream_name: "Processed$UpdateVoteCounts$#{event_id}")
       end
     end
 
     private
 
-    def already_processed?(event)
-      event_store.read.stream(PROCESSED_STREAM).event(event.event_id).present?
+    def already_processed?(event, event_id)
+      event_store.read.stream("Processed$UpdateVoteCounts$#{event_id}").event(event.event_id).present?
     end
 
     def event_store
