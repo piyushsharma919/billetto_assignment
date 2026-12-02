@@ -5,6 +5,8 @@ RSpec.describe Voting::UpdateVoteCounts do
 
   let(:event) { create(:event) }
 
+  before { Rails.configuration.event_store.append(domain_event) }
+
   describe "#call" do
     context "when an upvote event is received" do
       let(:domain_event) do
@@ -150,6 +152,35 @@ RSpec.describe Voting::UpdateVoteCounts do
           "Unsupported previous vote: neutral"
         )
       end
+    end
+  end
+
+  describe "when the same event is delivered more than once" do
+    let(:domain_event) do
+      Voting::EventUpvoted.new(
+        data: {
+          event_id: event.id, clerk_user_id: "clerk_user_123", previous_vote: nil
+        }
+      )
+    end
+
+    it "only applies it the first time" do
+      2.times { handler.call(domain_event) }
+
+      expect(EventVoteCount.find_by!(event: event).upvotes_count).to eq(1)
+    end
+
+    it "still applies a different event" do
+      other_event = Voting::EventUpvoted.new(
+        data: { event_id: event.id, clerk_user_id: "clerk_user_456", previous_vote: nil }
+      )
+
+      Rails.configuration.event_store.append(other_event)
+
+      handler.call(domain_event)
+      handler.call(other_event)
+
+      expect(EventVoteCount.find_by!(event: event).upvotes_count).to eq(2)
     end
   end
 end
