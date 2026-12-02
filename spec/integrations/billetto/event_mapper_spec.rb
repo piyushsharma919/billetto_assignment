@@ -1,7 +1,7 @@
 
 require "rails_helper"
 
-RSpec.describe Domains::Billetto::Mappers::Event do
+RSpec.describe Billetto::EventMapper do
   describe ".call" do
     subject(:mapped_attributes) { described_class.call(raw_data: raw_event) }
 
@@ -118,5 +118,11 @@ RSpec.describe Domains::Billetto::Mappers::Event do
         expect(mapped_attributes[:address]).to eq("Main Street")
       end
     end
+  end
+
+  it "ignores malformed dates instead of raising" do
+    mapped = described_class.call(raw_data: { "id" => "1", "startdate" => "not a date" })
+
+    expect(mapped[:starts_at]).to be_nil
   end
 end

@@ -1,4 +1,4 @@
-module Domains::Billetto
+module Billetto
   class Client
     BASE_URL = "https://billetto.dk/api/v3"
 

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Domains::Billetto::Client do
+RSpec.describe Billetto::Client do
   subject(:client) { described_class.new(api_keypair: api_keypair) }
 
   let(:api_keypair) { "test-api-keypair" }
@@ -11,7 +11,7 @@ RSpec.describe Domains::Billetto::Client do
 
       it "raises an authentication error" do
         expect { client }.to raise_error(
-          Domains::Billetto::Error,
+          Billetto::Error,
           "Billetto API key pair is missing"
         )
       end
@@ -101,7 +101,7 @@ RSpec.describe Domains::Billetto::Client do
             next_url: "https://example.com/api/v3/public/events?after=123"
           )
         }.to raise_error(
-          Domains::Billetto::ApiError,
+          Billetto::ApiError,
           "Invalid Billetto pagination URL"
         )
       end
@@ -113,7 +113,7 @@ RSpec.describe Domains::Billetto::Client do
             next_url: "http://billetto.dk/api/v3/public/events?after=123"
           )
         }.to raise_error(
-          Domains::Billetto::ApiError,
+          Billetto::ApiError,
           "Invalid Billetto pagination URL"
         )
       end
@@ -128,7 +128,7 @@ RSpec.describe Domains::Billetto::Client do
           expect {
             client.get(endpoint)
           }.to raise_error(
-            Domains::Billetto::AuthenticationError,
+            Billetto::AuthenticationError,
             "Billetto authentication failed"
           )
         end
@@ -145,7 +145,7 @@ RSpec.describe Domains::Billetto::Client do
         expect {
           client.get(endpoint)
         }.to raise_error(
-          Domains::Billetto::RateLimitError,
+          Billetto::RateLimitError,
           "Billetto API rate limit exceeded"
         )
       end
@@ -162,7 +162,7 @@ RSpec.describe Domains::Billetto::Client do
         expect {
           client.get(endpoint)
         }.to raise_error(
-          Domains::Billetto::ApiError,
+          Billetto::ApiError,
           "Billetto API request failed with HTTP 500 body Internal Server Error"
         )
       end
@@ -178,7 +178,7 @@ RSpec.describe Domains::Billetto::Client do
         expect {
           client.get(endpoint)
         }.to raise_error(
-          Domains::Billetto::ApiError,
+          Billetto::ApiError,
           "Billetto API request failed: Connection failed"
         )
       end
