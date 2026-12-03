@@ -13,10 +13,11 @@ module Voting
 
   class EventUpvoted < VoteEvent; end
   class EventDownvoted < VoteEvent; end
+  class VoteRemoved < VoteEvent; end
 
   def self.subscriptions
     [
       UpdateVoteCounts.subscriptions
-    ].reduce(&:merge)
+    ].reduce { |all, more| all.merge(more) { |_, a, b| a + b } }
   end
 end

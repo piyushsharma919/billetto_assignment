@@ -3,7 +3,7 @@ module Voting
   class UpdateVoteCounts
     include Handler
 
-    subscribes_to EventUpvoted, EventDownvoted
+    subscribes_to EventUpvoted, EventDownvoted, VoteRemoved
 
     def call(event)
       event_id = event.data.with_indifferent_access.fetch(:event_id)
@@ -46,6 +46,8 @@ module Voting
         "upvote"
       when EventDownvoted
         "downvote"
+      when VoteRemoved
+        nil
       else
         raise ArgumentError, "Unsupported voting event: #{event.class}"
       end

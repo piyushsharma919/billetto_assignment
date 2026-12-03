@@ -1,4 +1,3 @@
-
 <% content_for :title, "Discover Events | Billetto" %>
 
 <div class="space-y-8">
@@ -48,11 +47,13 @@
             <% end %>
           </div>
 
+          <% user_vote = @user_votes[event.id] %>
+
           <div class="mt-auto flex items-center justify-between border-t border-gray-100 px-5 py-3">
             <%= button_to vote_path,
                 method: :post,
                 params: { event_id: event.id, vote_type: "upvote" },
-                class: "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-green-50 hover:text-green-700" do %>
+                class: "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-green-50 hover:text-green-600 #{user_vote == "upvote" ? "text-green-700" : "text-gray-600"}" do %>
               <%= image_tag "upvote.svg", alt: "Upvote", class: "h-5 w-5" %>
               <span>Upvote</span>
               <span><%= event.event_vote_count&.upvotes_count || 0 %></span>
@@ -61,10 +62,25 @@
             <%= button_to vote_path,
                 method: :post,
                 params: { event_id: event.id, vote_type: "downvote" },
-                class: "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-red-50 hover:text-red-700" do %>
+                class: "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-red-50 hover:text-red-600 #{user_vote == "downvote" ? "text-red-700" : "text-gray-600"}" do %>
               <%= image_tag "downvote.svg", alt: "Downvote", class: "h-5 w-5" %>
               <span>Downvote</span>
               <span><%= event.event_vote_count&.downvotes_count || 0 %></span>
+            <% end %>
+          </div>
+
+          <div class="border-t border-gray-100 text-center text-sm font-medium">
+            <% if user_vote %>
+              <%= button_to vote_path,
+                  method: :delete,
+                  params: { event_id: event.id },
+                  form_class: "w-full",
+                  class: "flex w-full items-center justify-center gap-2 p-3 text-red-700 hover:bg-red-50 hover:text-red-500" do %>
+                <%= image_tag "delete.svg", alt: "Delete", class: "h-5 w-5" %>
+                <span>Remove my vote</span>
+              <% end %>
+            <% else %>
+              <p class="p-3 text-gray-500">Cast your vote</p>
             <% end %>
           </div>
         </article>

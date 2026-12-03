@@ -44,22 +44,28 @@ This avoids implementing a separate password authentication system while keeping
 Voting is implemented using a dedicated service, `Voting::CastVote`, to keep business logic separate from controller responsibilities.
 
 - Supports upvotes and downvotes, allowing users to change their existing votes.
+- It also supports the remove vote feature for useres to remove their vote.
 - Uses the authenticated Clerk user ID to identify voters.
 - Uses event-level database locking to protect concurrent voting operations.
 - Prevents duplicate submissions from creating additional voting actions.
 
 **Event Sourcing**
 
-Rails Event Store maintains the historical record of voting actions through two domain events:
+Rails Event Store maintains the historical record of voting actions through three domain events:
 
 - `Voting::EventUpvoted`
 - `Voting::EventDownvoted`
+- `Voting::VoteRemoved`
 
-Each event records the relevant event ID, Clerk user ID, and previous vote type.
+`Voting::EventUpvoted` & `Voting::EventDownvoted` event records the relevant event ID, Clerk user ID, and previous vote type.
+
+`Voting::VoteRemoved` event records the relevant event ID, Clerk user ID, and the removed vote type as the previous vote type.
 
 **Vote Count Projection**
 
 A synchronous event handler, `Voting::UpdateVoteCounts`, maintains precomputed upvote and downvote counts in a dedicated `event_vote_counts` table.
+
+When the vote is removed fromt the event, the handler decrements the matching count. The earlier voting events stay in the history.
 
 This avoids repeatedly calculating vote totals from historical voting records when displaying events.
 
