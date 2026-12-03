@@ -33,7 +33,7 @@ RSpec.describe "Votes", type: :request do
       it "shows an error when voting the same way twice" do
         2.times { post vote_path, params: { event_id: event.id, vote_type: "upvote" } }
 
-        expect(flash[:alert]).to match(/already told us/)
+        expect(flash[:alert]).to match(/You have already/)
         expect(EventVoteCount.find_by!(event: event).upvotes_count).to eq(1)
       end
 
