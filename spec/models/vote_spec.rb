@@ -20,4 +20,27 @@ RSpec.describe Vote do
         .scoped_to(:event_id)
     end
   end
+
+  describe ".user_votes_by_event" do
+    let(:event) { create(:event) }
+    let(:other_event) { create(:event) }
+
+    before do
+      create(:vote, event: event, clerk_user_id: "user_1", vote_type: "upvote")
+      create(:vote, event: event, clerk_user_id: "user_2", vote_type: "downvote")
+      create(:vote, event: other_event, clerk_user_id: "user_1", vote_type: "downvote")
+    end
+
+    it "returns the user's vote for each of the given events" do
+      result = described_class.user_votes_by_event(clerk_user_id: "user_1", event_ids: [ event.id ])
+
+      expect(result).to eq([ [ event.id, "upvote" ] ])
+    end
+
+    it "returns an empty hash without a user" do
+      result = described_class.user_votes_by_event(clerk_user_id: nil, event_ids: [ event.id ])
+
+      expect(result).to eq([])
+    end
+  end
 end

@@ -13,6 +13,7 @@ module Voting
 
   class EventUpvoted < VoteEvent; end
   class EventDownvoted < VoteEvent; end
+  class VoteRemoved < VoteEvent; end
 
   def self.subscriptions
     [
