@@ -50,4 +50,44 @@ RSpec.describe "Votes", type: :request do
       end
     end
   end
+
+  describe "DELETE /vote" do
+    context "when the user is not signed in" do
+      it "redirects to the sign in page" do
+        delete vote_path, params: { event_id: event.id }
+
+        expect(response).to redirect_to(sign_in_path)
+      end
+    end
+
+    context "when the user is signed in" do
+      before { sign_in_as("clerk_user_1") }
+
+      it "removes the vote and updates the count" do
+        post vote_path, params: { event_id: event.id, vote_type: "upvote" }
+        delete vote_path, params: { event_id: event.id }
+
+        expect(response).to redirect_to(root_path)
+        expect(flash[:notice]).to eq("Your vote has been removed.")
+        expect(Vote.count).to eq(0)
+        expect(EventVoteCount.find_by!(event: event).upvotes_count).to eq(0)
+      end
+
+      it "shows an error when there is no vote to remove" do
+        delete vote_path, params: { event_id: event.id }
+
+        expect(flash[:alert]).to eq("You have not voted on this event.")
+      end
+
+      it "offers to remove the vote only after voting" do
+        event
+        get root_path
+        expect(response.body).not_to include("Remove my vote")
+
+        post vote_path, params: { event_id: event.id, vote_type: "upvote" }
+        get root_path
+        expect(response.body).to include("Remove my vote")
+      end
+    end
+  end
 end

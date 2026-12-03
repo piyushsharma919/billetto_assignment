@@ -1,4 +1,3 @@
-
 class VotesController < ApplicationController
   before_action :authenticate_user!
 
@@ -24,6 +23,33 @@ class VotesController < ApplicationController
     redirect_back(
       fallback_location: root_path,
       alert: e.message
+    )
+  end
+
+  def destroy
+    command_bus.call(
+      Voting::RemoveVote.new(
+        event_id: params[:event_id],
+        clerk_user_id: current_user[:clerk_user_id]
+      )
+    )
+
+    redirect_back(
+      fallback_location: root_path,
+      notice: "Your vote has been removed.",
+      status: :see_other
+    )
+  rescue ActiveRecord::RecordNotFound
+    redirect_back(
+      fallback_location: root_path,
+      alert: "Event not found.",
+      status: :see_other
+    )
+  rescue ArgumentError => e
+    redirect_back(
+      fallback_location: root_path,
+      alert: e.message,
+      status: :see_other
     )
   end
 end
