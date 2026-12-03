@@ -14,7 +14,7 @@ module Voting
         previous_vote = vote.vote_type
 
         if previous_vote == cmd.vote_type
-          raise ArgumentError, "You have already told us your opinion!! It's already #{cmd.vote_type}d. :D"
+          raise ArgumentError, "You have already #{cmd.vote_type}d this event."
         end
 
         vote.update!(vote_type: cmd.vote_type)

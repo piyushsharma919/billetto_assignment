@@ -201,7 +201,7 @@ RSpec.describe Voting::CastVote do
         end
 
         let(:error_message) do
-          "You have already told us your opinion!! It's already upvoted. :D"
+          "You have already upvoted this event."
         end
 
         it "raises an ArgumentError" do
