@@ -17,7 +17,8 @@ module Voting
 
   def self.subscriptions
     [
-      UpdateVoteCounts.subscriptions
+      UpdateVoteCounts.subscriptions,
+      EventRecommandation.subscriptions
     ].reduce { |all, more| all.merge(more) { |_, a, b| a + b } }
   end
 end

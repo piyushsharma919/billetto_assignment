@@ -9,8 +9,13 @@ default: &default
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
 development:
-  <<: *default
-  database: <%= ENV.fetch("DATABASE_NAME", "billetto_assignment_development") %>
+  primary: &primary_development
+    <<: *default
+    database: <%= ENV.fetch("DATABASE_NAME", "billetto_assignment_development") %>
+  queue:
+    <<: *primary_development
+    database: app_development_queue
+    migrations_paths: db/queue_migrate
 
 test:
   <<: *default
