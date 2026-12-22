@@ -1,56 +1,66 @@
 class EventRecommendationJob < ApplicationJob
   queue_as :default
 
-  URL = 'https://api.anthropic.com/v1/messages'.freeze
+  URL = "https://api.anthropic.com/v1/messages".freeze
 
   def perform(event_id)
-    puts "I am here in EventRecommendationJob"
-    
-    event = Event.find_by(id: event_id)
+    event = Event.find(event_id)
 
-    raise ArgumentError, "No event found by the id #{event_id}" unless event.present?
-    
     headers = {
       "x-api-key" => ENV.fetch("ANTHROPIC_API_KEYPAIR", ''),
-      "Accept" => "application/json",
-      "anthropic-version" => "2026-10-21"
+      "anthropic-version" => "2023-06-01",
+      "content-type" => "application/json"
     }
 
-    puts "headers - #{headers}"
-
-    json_body = {
-      "model": "claude-opus-5-5", 
-      "max_tokens": 1024,
-      "messages": [
+    body = {
+      model: "claude-opus-5-5",
+      max_tokens: 1024,
+      system: [
         {
-          "role": "user", 
-          "content": "Return Only Array of JSON of three recommendation of an fake events happening based on the event category #{event.category}. Recommended events must not be of a different age group. DO NOT SEND ANY TEST ONLY JSON PLEASE"
+          "text": "Reply with only a JSON array",
+          "type": "text"
+        }
+      ],
+      messages: [
+        {
+          role: "user",
+          content: prompt(event)
         }
       ]
     }
 
-    puts  "json_body - #{json_body}"
+    puts "---- body #{body}----"
 
     response = HTTParty.post(
       URL,
       headers: headers,
-      body: json_body.to_json
+      body: body.to_json
     )
-    
-    puts "response --- #{response}"
-    
-    content = response["content"]
-    content.each do |data|
-      next unless data["type"] == 'text'
-      
-      @recommended_events = data["text"]
+
+    unless response.success?
+      puts "[EventRecommendation] Anthropic API failed with HTTP #{response.code}"
+      return
     end
 
-    puts "recommended_events ---- #{@recommended_events}"
+    recommended_events = response["content"].find { |data| data["type"] == "text" }["text"]
 
-  rescue ArgumentError => e 
-    puts "[EventRecommandation] - #{e.message}"
-  rescue HTTParty::Error => e
-    puts "Anthropic API request failed: #{e.message}"
+    puts "[EventRecommendation]: #{recommended_events}"
+    recommended_events
+  rescue ActiveRecord::RecordNotFound
+    puts "[EventRecommendation] No event found with id #{event_id}"
+  rescue HTTParty::Error, Timeout::Error => e
+    puts "[EventRecommendation] Anthropic API request failed: #{e.message}"
+  end
+
+  private
+
+  def prompt(event)
+    'Suggest three recommend events based upon this event data:' \
+    "Title: #{event.title}, Description: #{event.description.to_s.truncate(500)}, " \
+    "Category: #{event.category} / #{event.subcategory} & City: #{event.city} \n" \
+    'First work out the likely target age group (kids, teens, adults, all ages).' \
+    'Then suggest 3 fictional events for that same age group.' \
+    'Return only a JSON array of 3 objects with the keys ' \
+    '"title", "description" and "age_group". No other text.'
   end
 end

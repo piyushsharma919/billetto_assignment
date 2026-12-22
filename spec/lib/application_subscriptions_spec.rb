@@ -11,7 +11,7 @@ RSpec.describe ApplicationSubscriptions do
 
   it "registers the voting handlers" do
     expect(described_class.new.handlers).to include(
-      Voting::EventUpvoted => [ Voting::UpdateVoteCounts ],
+      Voting::EventUpvoted => [ Voting::UpdateVoteCounts, Voting::EventRecommendation ],
       Voting::EventDownvoted => [ Voting::UpdateVoteCounts ]
     )
   end
