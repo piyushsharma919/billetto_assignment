@@ -47,7 +47,7 @@ gem "tailwindcss-rails", "~> 4.7"
 gem "clerk-sdk-ruby", require: "clerk"
 
 # Use for event handling
-gem "rails_event_store", "~> 3.2"
+gem "rails_event_store", "~> 3.3"
 
 # Use for pagination
 gem "pagy", "~> 43.0"
