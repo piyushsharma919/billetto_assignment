@@ -7,7 +7,7 @@ class EventRecommendationJob < ApplicationJob
     event = Event.find(event_id)
 
     headers = {
-      "x-api-key" => ENV.fetch("ANTHROPIC_API_KEYPAIR", ''),
+      "x-api-key" => ENV.fetch("ANTHROPIC_API_KEYPAIR", ""),
       "anthropic-version" => "2023-06-01",
       "content-type" => "application/json"
     }
@@ -55,12 +55,12 @@ class EventRecommendationJob < ApplicationJob
   private
 
   def prompt(event)
-    'Suggest three recommend events based upon this event data:' \
+    "Suggest three recommend events based upon this event data:" \
     "Title: #{event.title}, Description: #{event.description.to_s.truncate(500)}, " \
     "Category: #{event.category} / #{event.subcategory} & City: #{event.city} \n" \
-    'First work out the likely target age group (kids, teens, adults, all ages).' \
-    'Then suggest 3 fictional events for that same age group.' \
-    'Return only a JSON array of 3 objects with the keys ' \
+    "First work out the likely target age group (kids, teens, adults, all ages)." \
+    "Then suggest 3 fictional events for that same age group." \
+    "Return only a JSON array of 3 objects with the keys " \
     '"title", "description" and "age_group". No other text.'
   end
 end
