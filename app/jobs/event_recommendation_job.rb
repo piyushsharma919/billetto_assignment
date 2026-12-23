@@ -3,6 +3,8 @@ class EventRecommendationJob < ApplicationJob
 
   URL = "https://api.anthropic.com/v1/messages".freeze
 
+  retry_on HTTParty::Error, Timeout::Error, wait: 5.seconds, attempts: 3
+
   def perform(event_id)
     event = Event.find(event_id)
 
@@ -38,7 +40,9 @@ class EventRecommendationJob < ApplicationJob
     )
 
     unless response.success?
-      puts "[EventRecommendation] Anthropic API failed with HTTP #{response.code}"
+      raise HTTParty::Error, "Anthropic API failed with HTTP #{response.code}" if response.code == 429 || response.code >= 500
+
+      puts "[EventRecommendation] Anthropic API rejected the request with HTTP #{response.code}"
       return
     end
 
@@ -48,8 +52,6 @@ class EventRecommendationJob < ApplicationJob
     recommended_events
   rescue ActiveRecord::RecordNotFound
     puts "[EventRecommendation] No event found with id #{event_id}"
-  rescue HTTParty::Error, Timeout::Error => e
-    puts "[EventRecommendation] Anthropic API request failed: #{e.message}"
   end
 
   private
