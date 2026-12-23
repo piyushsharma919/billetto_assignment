@@ -1,0 +1,19 @@
+<section class="space-y-4">
+  <h2 class="text-xl font-semibold text-gray-900">Recommended for me</h2>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <% recommendations.each do |recommendation| %>
+      <% recommended = recommendation.recommended_event %>
+      <article class="flex flex-col gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-5">
+        <p class="text-sm font-medium text-indigo-600">
+          <%= recommended.starts_at.strftime("%b %d, %Y · %I:%M %p") %>
+        </p>
+        <h3 class="text-base font-semibold text-gray-900"><%= recommended.title %></h3>
+        <% if recommended.city.present? %>
+          <p class="text-sm text-gray-500"><%= recommended.city %></p>
+        <% end %>
+        <p class="text-sm italic text-gray-700"><%= recommendation.reason %></p>
+      </article>
+    <% end %>
+  </div>
+</section>

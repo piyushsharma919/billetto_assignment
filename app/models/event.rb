@@ -1,6 +1,8 @@
 class Event < ApplicationRecord
   has_many :votes, dependent: :destroy
   has_one :event_vote_count, dependent: :destroy
+  has_many :recommendations, dependent: :destroy
+  has_many :recommended_in, class_name: "Recommendation", foreign_key: :recommended_event_id, dependent: :destroy
 
   validates :source, :external_id, :title, :starts_at, presence: true
 

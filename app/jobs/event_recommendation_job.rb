@@ -2,11 +2,18 @@ class EventRecommendationJob < ApplicationJob
   queue_as :default
 
   URL = "https://api.anthropic.com/v1/messages".freeze
+  SHORTLIST_SIZE = 20
 
   retry_on HTTParty::Error, Timeout::Error, wait: 5.seconds, attempts: 3
 
-  def perform(event_id)
+  def perform(event_id, clerk_user_id)
     event = Event.find(event_id)
+    shortlist = shortlist_for(event, clerk_user_id)
+
+    if shortlist.empty?
+      puts "[EventRecommendation] No events to recommend for event #{event.id}"
+      return
+    end
 
     headers = {
       "x-api-key" => ENV.fetch("ANTHROPIC_API_KEYPAIR", ""),
@@ -26,12 +33,10 @@ class EventRecommendationJob < ApplicationJob
       messages: [
         {
           role: "user",
-          content: prompt(event)
+          content: prompt(event, shortlist)
         }
       ]
     }
-
-    puts "---- body #{body}----"
 
     response = HTTParty.post(
       URL,
@@ -46,23 +51,61 @@ class EventRecommendationJob < ApplicationJob
       return
     end
 
-    recommended_events = response["content"].find { |data| data["type"] == "text" }["text"]
+    text = response["content"].find { |data| data["type"] == "text" }["text"]
+    picks = JSON.parse(text[/\[.*\]/m] || "[]")
 
-    puts "[EventRecommendation]: #{recommended_events}"
-    recommended_events
+    picks = picks.select { |pick| shortlist.key?(pick["event_id"]) && pick["reason"].present? }
+                 .uniq { |pick| pick["event_id"] }.first(3)
+
+    picks.each do |pick|
+      Recommendation.find_or_create_by!(
+        clerk_user_id: clerk_user_id,
+        event_id: event.id,
+        recommended_event_id: pick["event_id"]
+      ) { |recommendation| recommendation.reason = pick["reason"] }
+    end
+
+    puts "[EventRecommendation] event=#{event.id} recommended=#{picks.map { |pick| pick['event_id'] }}"
+    picks
   rescue ActiveRecord::RecordNotFound
     puts "[EventRecommendation] No event found with id #{event_id}"
+  rescue JSON::ParserError
+    puts "[EventRecommendation] Could not read the recommendations for event #{event_id}"
   end
 
   private
 
-  def prompt(event)
-    "Suggest three recommend events based upon this event data:" \
+  def shortlist_for(event, clerk_user_id)
+    downvoted = Vote.where(clerk_user_id: clerk_user_id, vote_type: "downvote").select(:event_id)
+
+    Event.where(category: event.category)
+         .where("starts_at > ?", Time.current)
+         .where.not(id: event.id)
+         .where.not(id: downvoted)
+         .order(:starts_at)
+         .limit(SHORTLIST_SIZE)
+         .index_by(&:id)
+  end
+
+  def prompt(event, shortlist)
+    candidates = shortlist.values.map do |candidate|
+      {
+        event_id: candidate.id,
+        title: candidate.title,
+        description: candidate.description.to_s.truncate(200),
+        category: "#{candidate.category} / #{candidate.subcategory}",
+        city: candidate.city
+      }
+    end
+
+    "The user liked this event: " \
     "Title: #{event.title}, Description: #{event.description.to_s.truncate(500)}, " \
-    "Category: #{event.category} / #{event.subcategory} & City: #{event.city} \n" \
-    "First work out the likely target age group (kids, teens, adults, all ages)." \
-    "Then suggest 3 fictional events for that same age group." \
-    "Return only a JSON array of 3 objects with the keys " \
-    '"title", "description" and "age_group". No other text.'
+    "Category: #{event.category} / #{event.subcategory}, City: #{event.city}.\n" \
+    "Choose up to three events from this list that suit this user: #{candidates.to_json}\n" \
+    "Only choose adult-oriented (18+) events, whatever the liked event was. " \
+    "Judge this from the title, description and category, and leave out any event where it is unclear. " \
+    "Return only a JSON array of objects with the keys \"event_id\" (an id from the list) " \
+    "and \"reason\" (one short sentence on why it suits the user, based on the event they liked). " \
+    "No other text."
   end
 end
