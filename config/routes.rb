@@ -1,5 +1,5 @@
 Rails.application.routes.draw do
-  mount SolidQueueMonitor::Engine => "/solid_queue"
+  mount SolidQueueMonitor::Engine => "/solid_queue" if Rails.env.development?
   root "events#index"
 
   get "up" => "rails/health#show", as: :rails_health_check

@@ -8,5 +8,6 @@ class EventsController < ApplicationController
       clerk_user_id: current_user&.fetch(:clerk_user_id),
       event_ids: @events.map(&:id)
     ).to_h
+    @recommendations = current_user ? Recommendation.for_user(current_user[:clerk_user_id]) : []
   end
 end

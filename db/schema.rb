@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_074303) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_120000) do
     t.index ["source", "external_id"], name: "index_events_on_source_and_external_id", unique: true
   end
 
+  create_table "recommendations", force: :cascade do |t|
+    t.string "clerk_user_id", null: false
+    t.bigint "event_id", null: false
+    t.bigint "recommended_event_id", null: false
+    t.string "reason", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["clerk_user_id", "event_id", "recommended_event_id"], name: "index_recommendations_on_user_event_and_recommended_event", unique: true
+    t.index ["event_id"], name: "index_recommendations_on_event_id"
+    t.index ["recommended_event_id"], name: "index_recommendations_on_recommended_event_id"
+  end
+
   create_table "votes", force: :cascade do |t|
     t.bigint "event_id", null: false
     t.string "clerk_user_id", null: false
@@ -85,5 +97,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_120000) do
 
   add_foreign_key "event_store_events_in_streams", "event_store_events", column: "event_id", primary_key: "event_id"
   add_foreign_key "event_vote_counts", "events"
+  add_foreign_key "recommendations", "events"
+  add_foreign_key "recommendations", "events", column: "recommended_event_id"
   add_foreign_key "votes", "events"
 end
